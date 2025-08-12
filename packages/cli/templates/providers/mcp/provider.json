@@ -1,0 +1,11 @@
+{
+  "name": "mcp",
+  "displayName": "MCP (Model Context Protocol)",
+  "description": "Connect to MCP servers for tool integration",
+  "dependencies": {
+    "@ai-sdk/openai": "latest",
+    "@assistant-ui/react": "latest",
+    "@assistant-ui/react-ai-sdk-v4": "latest",
+    "ai": "latest"
+  }
+}

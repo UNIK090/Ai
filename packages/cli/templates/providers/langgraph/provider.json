@@ -1,0 +1,9 @@
+{
+  "name": "langgraph",
+  "displayName": "LangGraph",
+  "description": "Connect to LangGraph Cloud for graph-based AI workflows",
+  "dependencies": {
+    "@assistant-ui/react": "latest",
+    "@assistant-ui/react-langgraph": "latest"
+  }
+}
