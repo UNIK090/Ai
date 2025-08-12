@@ -10,7 +10,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarTrigger,
-  SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { ThreadList } from "./assistant-ui/thread-list";
