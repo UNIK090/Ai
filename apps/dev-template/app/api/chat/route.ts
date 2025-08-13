@@ -1,18 +1,17 @@
 import { openai } from "@ai-sdk/openai";
 import { frontendTools } from "@assistant-ui/react-ai-sdk";
-import { streamText } from "ai";
-
-export const runtime = "edge";
-export const maxDuration = 30;
+import {
+  streamText,
+  // UIMessage,
+  convertToModelMessages,
+} from "ai";
 
 export async function POST(req: Request) {
   const { messages, system, tools } = await req.json();
 
   const result = streamText({
     model: openai("gpt-4o"),
-    messages,
-    // forward system prompt and tools from the frontend
-    toolCallStreaming: true,
+    messages: convertToModelMessages(messages),
     system,
     tools: {
       ...frontendTools(tools),
@@ -20,5 +19,5 @@ export async function POST(req: Request) {
     onError: console.log,
   });
 
-  return result.toDataStreamResponse();
+  return result.toUIMessageStreamResponse();
 }
