@@ -7,6 +7,9 @@
       "tool-fallback",
       "tooltip-icon-button"
     ],
+    "shadcnItems": [
+      "sidebar"
+    ],
     "files": [
       {
         "source": "base/app/layout.tsx",
@@ -70,7 +73,7 @@
       "dependencies": {
         "@ai-sdk/openai": "latest",
         "@assistant-ui/react": "latest",
-        "@assistant-ui/react-ai-sdk-v4": "latest",
+        "@assistant-ui/react-ai-sdk": "latest",
         "ai": "latest"
       }
     },
@@ -81,7 +84,7 @@
       "dependencies": {
         "@ai-sdk/openai": "latest",
         "@assistant-ui/react": "latest",
-        "@assistant-ui/react-ai-sdk-v4": "latest",
+        "@assistant-ui/react-ai-sdk": "latest",
         "ai": "latest"
       }
     },
@@ -101,7 +104,7 @@
       "dependencies": {
         "@ai-sdk/openai": "latest",
         "@assistant-ui/react": "latest",
-        "@assistant-ui/react-ai-sdk-v4": "latest",
+        "@assistant-ui/react-ai-sdk": "latest",
         "ai": "latest"
       }
     }

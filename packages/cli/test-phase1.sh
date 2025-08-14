@@ -173,7 +173,7 @@ test_template_flag() {
     return 0
 }
 
-mapfile -t PROVIDERS < <(get_providers | tr ' ' '\n')
+IFS=' ' read -r -a PROVIDERS <<< "$(get_providers)"
 FAILED_PROVIDERS=()
 
 echo "Found ${#PROVIDERS[@]} providers to test: ${PROVIDERS[*]}"
