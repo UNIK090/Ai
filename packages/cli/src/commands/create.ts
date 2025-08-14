@@ -4,21 +4,22 @@ import { spawn } from "cross-spawn";
 import fs from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 
-interface TemplateConfig {
-  name: string;
-  registryItems: string[];
-  additionalFiles: Array<{
-    source: string;
-    target: string;
+interface TemplatesConfig {
+  base: {
+    registryItems: string[];
+    files: Array<{
+      source: string;
+      target: string;
+    }>;
+  };
+  providers: Record<string, {
+    displayName: string;
+    description: string;
+    path: string;
+    dependencies: Record<string, string>;
   }>;
-}
-
-interface ProviderConfig {
-  name: string;
-  displayName: string;
-  description: string;
-  dependencies: Record<string, string>;
 }
 
 // Map legacy template names to providers for backward compatibility
@@ -32,68 +33,40 @@ function mapTemplateToProvider(template: string | undefined): string {
   return mapping[template || ""] || "assistant-cloud";
 }
 
-// Load template configuration
-async function loadTemplate(name: string): Promise<TemplateConfig> {
-  const templatePath = path.join(
-    path.dirname(new URL(import.meta.url).pathname),
+async function loadTemplates(): Promise<TemplatesConfig> {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const templatesPath = path.join(
+    __dirname,
     "..",
     "..",
     "templates",
-    name,
-    "template.json",
+    "templates.json",
   );
-  const content = await fs.readFile(templatePath, "utf-8");
+  const content = await fs.readFile(templatesPath, "utf-8");
   return JSON.parse(content);
 }
 
-// Load provider configuration
-async function loadProvider(name: string): Promise<ProviderConfig> {
-  const providerPath = path.join(
-    path.dirname(new URL(import.meta.url).pathname),
-    "..",
-    "..",
-    "templates",
-    "providers",
-    name,
-    "provider.json",
-  );
-  const content = await fs.readFile(providerPath, "utf-8");
-  return JSON.parse(content);
-}
-
-// Copy template files to project
-async function copyTemplateFiles(
-  templateConfig: TemplateConfig,
-  templateBasePath: string,
+async function copyBaseFiles(
+  files: Array<{ source: string; target: string }>,
+  templatesDir: string,
   targetPath: string,
 ): Promise<void> {
-  for (const file of templateConfig.additionalFiles) {
-    const sourcePath = path.join(templateBasePath, file.source);
+  for (const file of files) {
+    const sourcePath = path.join(templatesDir, file.source);
     const destPath = path.join(targetPath, file.target);
 
-    // Create directory if it doesn't exist
     await fs.mkdir(path.dirname(destPath), { recursive: true });
-
-    // Copy file
     await fs.copyFile(sourcePath, destPath);
   }
 }
 
-// Copy provider files to project
 async function copyProviderFiles(
-  providerName: string,
+  providerPath: string,
+  templatesDir: string,
   targetPath: string,
 ): Promise<void> {
-  const providerPath = path.join(
-    path.dirname(new URL(import.meta.url).pathname),
-    "..",
-    "..",
-    "templates",
-    "providers",
-    providerName,
-  );
+  const fullProviderPath = path.join(templatesDir, providerPath);
 
-  // Copy all files from provider directory except provider.json
   const copyDir = async (src: string, dest: string) => {
     await fs.mkdir(dest, { recursive: true });
     const entries = await fs.readdir(src, { withFileTypes: true });
@@ -101,8 +74,6 @@ async function copyProviderFiles(
     for (const entry of entries) {
       const srcPath = path.join(src, entry.name);
       const destPath = path.join(dest, entry.name);
-
-      if (entry.name === "provider.json") continue;
 
       if (entry.isDirectory()) {
         await copyDir(srcPath, destPath);
@@ -112,10 +83,9 @@ async function copyProviderFiles(
     }
   };
 
-  await copyDir(providerPath, targetPath);
+  await copyDir(fullProviderPath, targetPath);
 }
 
-// Merge provider dependencies into package.json
 async function mergeDependencies(
   dependencies: Record<string, string>,
   targetPath: string,
@@ -135,7 +105,6 @@ async function mergeDependencies(
   );
 }
 
-// Execute command and return promise
 function execAsync(command: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
@@ -154,14 +123,12 @@ function execAsync(command: string, args: string[]): Promise<void> {
   });
 }
 
-// Main project creation function
 async function createProject(projectName: string, options: any): Promise<void> {
   // Handle absolute vs relative paths
   const projectPath = path.isAbsolute(projectName) 
     ? projectName 
     : path.join(process.cwd(), projectName);
 
-  // Determine provider
   const provider = options.provider || mapTemplateToProvider(options.template);
 
   console.log(
@@ -172,13 +139,11 @@ async function createProject(projectName: string, options: any): Promise<void> {
   console.log(chalk.gray("Creating Next.js application..."));
   const createNextArgs = ["create-next-app@latest", projectPath];
 
-  // Add package manager flags
   if (options.useNpm) createNextArgs.push("--use-npm");
   if (options.usePnpm) createNextArgs.push("--use-pnpm");
   if (options.useYarn) createNextArgs.push("--use-yarn");
   if (options.useBun) createNextArgs.push("--use-bun");
 
-  // Add other flags
   createNextArgs.push("--typescript");
   createNextArgs.push("--tailwind");
   createNextArgs.push("--app");
@@ -190,27 +155,26 @@ async function createProject(projectName: string, options: any): Promise<void> {
 
   await execAsync("npx", createNextArgs);
 
-  // Step 2: Load base template
-  console.log(chalk.gray("Loading base template..."));
-  const baseTemplate = await loadTemplate("base");
-  const templateBasePath = path.join(
-    path.dirname(new URL(import.meta.url).pathname),
-    "..",
-    "..",
-    "templates",
-    "base",
-  );
+  // Step 2: Load templates configuration
+  console.log(chalk.gray("Loading templates..."));
+  const templates = await loadTemplates();
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const templatesDir = path.join(__dirname, "..", "..", "templates");
+
+  if (!templates.providers[provider]) {
+    throw new Error(`Unknown provider: ${provider}`);
+  }
 
   // Step 3: Copy base template files
   console.log(chalk.gray("Copying template files..."));
-  await copyTemplateFiles(baseTemplate, templateBasePath, projectPath);
+  await copyBaseFiles(templates.base.files, templatesDir, projectPath);
 
   // Step 4: Install registry items
-  if (baseTemplate.registryItems.length > 0) {
+  if (templates.base.registryItems.length > 0) {
     console.log(chalk.gray("Installing assistant-ui components..."));
 
-    // Install all registry items in one command to avoid duplicates
-    const registryUrls = baseTemplate.registryItems.map(
+    // Install all registry items in one command to minimize duplicates
+    const registryUrls = templates.base.registryItems.map(
       item => `https://r.assistant-ui.com/${item}`
     );
 
@@ -227,16 +191,13 @@ async function createProject(projectName: string, options: any): Promise<void> {
 
   // Step 5: Copy provider files
   console.log(chalk.gray(`Installing ${provider} provider...`));
-  await copyProviderFiles(provider, projectPath);
+  const providerConfig = templates.providers[provider];
+  await copyProviderFiles(providerConfig.path, templatesDir, projectPath);
 
-  // Step 6: Load and merge provider dependencies
-  const providerConfig = await loadProvider(provider);
+  // Step 6: Merge provider dependencies
   await mergeDependencies(providerConfig.dependencies, projectPath);
 
-  // Step 7: .env.example will be copied from provider if it exists
-  // Not creating .env.local - users should do this manually with their actual keys
-
-  // Step 8: Install dependencies
+  // Step 7: Install dependencies
   if (!options.skipInstall) {
     console.log(chalk.gray("Installing dependencies..."));
 
@@ -260,7 +221,6 @@ async function createProject(projectName: string, options: any): Promise<void> {
     await execAsync(installCommand, installArgs);
   }
 
-  // Success message
   console.log("");
   console.log(
     chalk.green(`✓ Success! Created ${projectName} at ${projectPath}`),
@@ -278,7 +238,6 @@ async function createProject(projectName: string, options: any): Promise<void> {
   console.log(chalk.cyan("  app/page.tsx"));
   console.log("");
   
-  // Check if .env.example exists
   const envExamplePath = path.join(projectPath, ".env.example");
   if (existsSync(envExamplePath)) {
     console.log(chalk.yellow("Don't forget to copy .env.example to .env.local and add your API keys"));
