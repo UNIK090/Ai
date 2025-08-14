@@ -4,7 +4,12 @@ import { AssistantRuntimeProvider, AssistantCloud } from "@assistant-ui/react";
 import { useChatRuntime } from "@assistant-ui/react-ai-sdk-v4";
 import { Thread } from "@/components/assistant-ui/thread";
 import { ThreadList } from "@/components/assistant-ui/thread-list";
-import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { PanelLeftOpen } from "lucide-react";
 
@@ -15,12 +20,16 @@ const cloud = new AssistantCloud({
 
 const MainContent = () => {
   const { state } = useSidebar();
-  
+
   return (
     <>
-      <SidebarTrigger className={`absolute left-2.25 top-2.25 m-2 z-10 transition-all duration-150 ${
-        state === "expanded" ? "-translate-x-12 opacity-0 pointer-events-none" : "translate-x-0"
-      }`}>
+      <SidebarTrigger
+        className={`left-2.25 top-2.25 absolute z-10 m-2 transition-all duration-150 ${
+          state === "expanded"
+            ? "pointer-events-none -translate-x-12 opacity-0"
+            : "translate-x-0"
+        }`}
+      >
         <PanelLeftOpen className="size-4" />
       </SidebarTrigger>
       <Thread />

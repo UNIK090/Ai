@@ -14,12 +14,15 @@ interface TemplatesConfig {
       target: string;
     }>;
   };
-  providers: Record<string, {
-    displayName: string;
-    description: string;
-    path: string;
-    dependencies: Record<string, string>;
-  }>;
+  providers: Record<
+    string,
+    {
+      displayName: string;
+      description: string;
+      path: string;
+      dependencies: Record<string, string>;
+    }
+  >;
 }
 
 // Map legacy template names to providers for backward compatibility
@@ -125,8 +128,8 @@ function execAsync(command: string, args: string[]): Promise<void> {
 
 async function createProject(projectName: string, options: any): Promise<void> {
   // Handle absolute vs relative paths
-  const projectPath = path.isAbsolute(projectName) 
-    ? projectName 
+  const projectPath = path.isAbsolute(projectName)
+    ? projectName
     : path.join(process.cwd(), projectName);
 
   const provider = options.provider || mapTemplateToProvider(options.template);
@@ -175,7 +178,7 @@ async function createProject(projectName: string, options: any): Promise<void> {
 
     // Install all registry items in one command to minimize duplicates
     const registryUrls = templates.base.registryItems.map(
-      item => `https://r.assistant-ui.com/${item}`
+      (item) => `https://r.assistant-ui.com/${item}`,
     );
 
     await execAsync("npx", [
@@ -237,10 +240,14 @@ async function createProject(projectName: string, options: any): Promise<void> {
   console.log("Get started by editing:");
   console.log(chalk.cyan("  app/page.tsx"));
   console.log("");
-  
+
   const envExamplePath = path.join(projectPath, ".env.example");
   if (existsSync(envExamplePath)) {
-    console.log(chalk.yellow("Don't forget to copy .env.example to .env.local and add your API keys"));
+    console.log(
+      chalk.yellow(
+        "Don't forget to copy .env.example to .env.local and add your API keys",
+      ),
+    );
     console.log("");
   }
 }
